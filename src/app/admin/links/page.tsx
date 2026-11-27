@@ -21,7 +21,6 @@ export default function AdminLinksPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
-  const [editForm] = Form.useForm();
   const [editing, setEditing] = useState<LinkItem | null>(null);
   // 正在执行审核操作的友链 id：对应按钮转 loading，其余操作临时禁用，防止重复点击
   const [operatingId, setOperatingId] = useState<number | null>(null);
@@ -29,11 +28,6 @@ export default function AdminLinksPage() {
 
   const openEdit = (record: LinkItem) => {
     setEditing(record);
-    editForm.setFieldsValue({
-      name: record.name,
-      url: record.url,
-      description: record.description,
-    });
   };
 
   const handleEditSubmit = async (values: { name: string; url: string; description?: string }) => {
@@ -263,10 +257,15 @@ export default function AdminLinksPage() {
         open={!!editing}
         onCancel={() => setEditing(null)}
         footer={null}
-        // 提前挂载内容，保证 editForm 始终连接到 Form 元素，消除 useForm 未连接警告
-        forceRender
+        // 关闭即销毁；预填通过 initialValues + key 实现，不用 Form.useForm 以避免 SSR hydration 问题
+        destroyOnHidden
       >
-        <Form form={editForm} layout="vertical" onFinish={handleEditSubmit}>
+        <Form
+          key={editing?.id ?? 'closed'}
+          initialValues={editing ? { name: editing.name, url: editing.url, description: editing.description } : undefined}
+          layout="vertical"
+          onFinish={handleEditSubmit}
+        >
           <Form.Item name="name" label="网站名称" rules={[{ required: true, message: '请输入网站名称' }]}>
             <Input placeholder="网站名称" />
           </Form.Item>

@@ -17,7 +17,6 @@ function normalizeUrl(url: string): string {
 
 export default function LinksClient({ links }: { links: LinkItem[] }) {
   const { message } = App.useApp();
-  const [applyForm] = Form.useForm();
   const [applyOpen, setApplyOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -37,7 +36,6 @@ export default function LinksClient({ links }: { links: LinkItem[] }) {
       if (!res.ok) throw new Error(data.error || '提交失败');
       message.success('申请已提交，等待站长审核');
       setApplyOpen(false);
-      applyForm.resetFields();
     } catch (err) {
       message.error(err instanceof Error ? err.message : '提交失败');
     } finally {
@@ -88,13 +86,13 @@ export default function LinksClient({ links }: { links: LinkItem[] }) {
         open={applyOpen}
         onCancel={() => setApplyOpen(false)}
         footer={null}
-        // 提前挂载内容，保证 applyForm 始终连接到 Form 元素，消除 useForm 未连接警告
-        forceRender
+        // 关闭即销毁内容，下次打开是全新表单；不用 Form.useForm 以避免 SSR 场景的 hydration 问题
+        destroyOnHidden
       >
         <Paragraph type="secondary" style={{ marginTop: 0 }}>
           填写下方信息提交申请，站长审核通过后会展示在友链页面。
         </Paragraph>
-        <Form form={applyForm} layout="vertical" onFinish={handleApply}>
+        <Form layout="vertical" onFinish={handleApply}>
           <Form.Item name="name" label="网站名称" rules={[{ required: true, message: '请输入网站名称' }]}>
             <Input placeholder="你的网站名称" maxLength={50} />
           </Form.Item>
